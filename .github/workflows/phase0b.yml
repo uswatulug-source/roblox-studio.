@@ -1,0 +1,42 @@
+name: phase0b-clip
+on: workflow_dispatch
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [{s: 1, e: 30}, {s: 31, e: 60}, {s: 61, e: 90}]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libegl1
+          pip install -r requirements.txt
+      - run: python tools/render_clip.py --start ${{ matrix.chunk.s }} --end ${{ matrix.chunk.e }}
+      - uses: actions/upload-artifact@v5
+        with:
+          name: frames-${{ matrix.chunk.s }}
+          path: frames/
+
+  assemble:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: frames-*
+          path: frames
+          merge-multiple: true
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          ffmpeg -framerate 30 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p clip.mp4
+      - uses: actions/upload-artifact@v5
+        with:
+          name: clip
+          path: clip.mp4
