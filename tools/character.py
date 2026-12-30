@@ -158,17 +158,17 @@ def clip_cower(ch, f0, f1):
     x, y, z = r.location
     for f in range(f0, f1 + 1):
         t = f - f0
-        lean = min(t / 10, 1.0) * 0.25
-        jx = 0.05 * math.sin(t * 2.1)
-        r.location = (x + jx, y, z)
-        r.rotation_euler = (lean, 0, 0)
+        k = min(t / 8, 1.0)
+        s = 1 if t % 2 == 0 else -1
+        r.location = (x + 0.09 * s * k, y + 0.5 * k, z)
+        r.rotation_euler = (-0.5 * k, 0, 0.7 * k + 0.04 * s)
         _k(r, "location", f)
         _k(r, "rotation_euler", f)
         for n in ch["limbs"]:
             if n.startswith("arm"):
-                _limb(ch, n, (-1.3 + 0.08 * math.sin(t * 2.7), 0, 0), f)
+                _limb(ch, n, (-1.3 + 0.12 * s, 0, 0), f)
             else:
-                _limb(ch, n, (0.05 * math.sin(t * 2.4), 0, 0), f)
+                _limb(ch, n, (0.08 * s, 0, 0), f)
 
 def clip_walk(ch, f0, f1, dx):
     r = ch["root"]
