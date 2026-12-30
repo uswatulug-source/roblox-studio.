@@ -44,10 +44,11 @@ def build(sc, spec, at=(0, 0, 0)):
         _box((tw[0] * 0.45, 0.5, ll), (0, 0, -ll / 2), leg, pv)
         limbs[n] = pv
     for i in range(1 + spec.get("extra_arm_pairs", 0)):
-        z = top - 0.1 - i * 0.5
+        z = top - 0.1 - i * 0.6
+        col = skin if i == 0 else spec.get("extra_arm_color", [c * 0.6 for c in skin])
         for side, sx in (("L", -1), ("R", 1)):
-            pv = _empty(sc, (sx * (tw[0] / 2 + 0.25), 0, z), root)
-            _box((0.5, 0.5, tw[2]), (0, 0, -tw[2] / 2), skin, pv)
+            pv = _empty(sc, (sx * (tw[0] / 2 + 0.25 + 0.45 * i), 0, z), root)
+            _box((0.5, 0.5, tw[2]), (0, 0, -tw[2] / 2), col, pv)
             limbs[f"arm{side}{i}"] = pv
     fy = -hs[1] / 2 - 0.01
     dark = (0.02, 0.02, 0.02)
@@ -76,7 +77,7 @@ def build(sc, spec, at=(0, 0, 0)):
 FACES = {
     "neutral": dict(eye=(1, 1), mouth=(1, 1), brow=0.0, bdz=0.0),
     "happy": dict(eye=(1, 0.5), mouth=(1.8, 1.6), brow=0.0, bdz=0.03),
-    "scared": dict(eye=(1.2, 1.7), mouth=(0.7, 2.6), brow=-0.4, bdz=0.06),
+    "scared": dict(eye=(1.2, 1.7), mouth=(0.7, 2.6), brow=-0.7, bdz=0.1),
     "shocked": dict(eye=(1.4, 1.9), mouth=(0.8, 3.5), brow=0.0, bdz=0.12),
     "angry": dict(eye=(1, 0.6), mouth=(1.2, 0.6), brow=0.5, bdz=-0.04),
 }
@@ -110,8 +111,13 @@ def _limb(ch, name, rot, f):
     _k(p, "rotation_euler", f)
 
 def clip_idle(ch, f0, f1):
+    r = ch["root"]
+    x, y, _ = r.location
     for f in range(f0, f1 + 1, 3):
-        a = 0.08 * math.sin(2 * math.pi * (f - f0) / 45)
+        ph = 2 * math.pi * (f - f0) / 45
+        a = 0.25 * math.sin(ph)
+        r.location = (x, y, 0.06 * abs(math.sin(ph)))
+        _k(r, "location", f)
         for n in ch["limbs"]:
             if n.startswith("arm"):
                 _limb(ch, n, (a if "L" in n else -a, 0, 0), f)
@@ -119,11 +125,11 @@ def clip_idle(ch, f0, f1):
                 _limb(ch, n, (0, 0, 0), f)
 
 def clip_wave(ch, f0, f1):
-    for f in range(f0, f1 + 1, 3):
-        w = 0.4 * math.sin(2 * math.pi * (f - f0) / 15)
+    for f in range(f0, f1 + 1, 2):
+        w = 0.35 * math.sin(2 * math.pi * (f - f0) / 12)
         for n in ch["limbs"]:
             if n == "armR0":
-                _limb(ch, n, (-2.6, 0, w), f)
+                _limb(ch, n, (0, -2.4 + w, 0), f)
             else:
                 _limb(ch, n, (0, 0, 0), f)
 
