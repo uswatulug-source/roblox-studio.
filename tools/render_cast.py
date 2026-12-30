@@ -1,5 +1,5 @@
 import bpy, sys, os, json, math, time, argparse
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import character as C
 
 p = argparse.ArgumentParser()
@@ -42,15 +42,29 @@ for path, x in zip(a.cast, xs):
     chars.append(C.build(sc, spec, (x, 0, 0)))
 
 g, r, mo = chars
-C.clip_wave(g, 1, 90); C.set_face(g, "happy", 1); C.set_face(g, "happy", 45); C.talk(g, 46, 90)
-C.clip_jump(r, 1, 90); C.set_face(r, "shocked", 1); C.set_face(r, "scared", 60)
-C.clip_idle(mo, 1, 90); C.set_face(mo, "angry", 1); C.set_face(mo, "angry", 45); C.talk(mo, 46, 90)
+C.clip_wave(g, 1, 90)
+C.set_face(g, "happy", 1)
+C.set_face(g, "happy", 45)
+C.talk(g, 46, 90)
+C.clip_jump(r, 1, 90)
+C.set_face(r, "shocked", 1)
+C.set_face(r, "scared", 60)
+C.clip_idle(mo, 1, 90)
+C.set_face(mo, "angry", 1)
+C.set_face(mo, "angry", 45)
+C.talk(mo, 46, 90)
 
 bpy.ops.object.light_add(type="SUN", location=(4, -6, 8))
 bpy.context.object.data.energy = 4
+
 bpy.ops.object.camera_add(location=(0, -12, 2.5), rotation=(math.radians(88), 0, 0))
-bpy.context.object.data.lens = 28
-sc.camera = bpy.context.object
+cam = bpy.context.object
+cam.data.lens = 28
+sc.camera = cam
+cam.location = (0, -12, 2.5)
+cam.keyframe_insert("location", frame=1)
+cam.location = (0, -9.5, 2.3)
+cam.keyframe_insert("location", frame=90)
 
 t = time.time()
 bpy.ops.render.render(animation=True)
