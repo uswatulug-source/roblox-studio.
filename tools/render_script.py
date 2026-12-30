@@ -2,6 +2,8 @@ import bpy, sys, os, json, math, time, random, argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import character as C
 
+NL = chr(10)
+
 p = argparse.ArgumentParser()
 p.add_argument("--script", required=True)
 p.add_argument("--start", type=int, required=True)
@@ -70,7 +72,7 @@ sc.camera = cam
 
 def ts(s):
     ms = int(round(s * 1000))
-    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+    return "%02d:%02d:%02d,%03d" % (ms // 3600000, ms // 60000 % 60, ms // 1000 % 60, ms % 1000)
 
 subs = []
 f = 1
@@ -125,16 +127,17 @@ for sh in S["shots"]:
 
 if a.start == 1:
     os.makedirs("frames", exist_ok=True)
+    out = []
+    for i, (t0, t1, tx) in enumerate(subs, 1):
+        out.append(str(i))
+        out.append(ts(t0) + " --> " + ts(t1))
+        out.append(tx)
+        out.append("")
     with open("frames/subs.srt", "w") as fh:
-        for i, (t0, t1, tx) in enumerate(subs, 1):
-            fh.write(f"{i}
-{ts(t0)} --> {ts(t1)}
-{tx}
-
-")
+        fh.write(NL.join(out) + NL)
 
 t = time.time()
 bpy.ops.render.render(animation=True)
 nf = end - a.start + 1
 tt = time.time() - t
-print(f"CHUNK {a.start}-{end} frames={nf} total={tt:.1f}s per_frame={tt/nf:.2f}s")
+print("CHUNK %d-%d frames=%d total=%.1fs per_frame=%.2fs" % (a.start, end, nf, tt, tt / nf))
