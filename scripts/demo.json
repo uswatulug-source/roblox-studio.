@@ -1,0 +1,50 @@
+{
+  "title": "Exhibit 7",
+  "fps": 30,
+  "sky": [0.06, 0.07, 0.16],
+  "floor": [0.35, 0.3, 0.28],
+  "sun": 3.5,
+  "props": [
+    {"pos": [0, 5, 4], "size": [24, 0.5, 8], "color": [0.45, 0.3, 0.25]},
+    {"pos": [-6, 3, 2], "size": [1, 1, 4], "color": [0.7, 0.7, 0.72]},
+    {"pos": [6, 3, 2], "size": [1, 1, 4], "color": [0.7, 0.7, 0.72]},
+    {"pos": [2.2, 0.0, 0.25], "size": [2.6, 1.6, 0.5], "color": [0.25, 0.2, 0.2]}
+  ],
+  "characters": [
+    {"name": "guard", "pos": [-1.2, 0], "scale": 1.1, "skin": [0.95, 0.75, 0.55], "torso": [0.1, 0.2, 0.5], "legs": [0.1, 0.1, 0.15],
+     "head_size": [0.9, 0.9, 0.9], "torso_size": [1, 0.5, 1.3], "leg_len": 1.1,
+     "accessory": "hat", "accessory_color": [0.05, 0.1, 0.3]},
+    {"name": "monster", "pos": [2.2, 0], "scale": 1.0, "skin": [0.4, 0.8, 0.3], "torso": [0.5, 0.1, 0.6], "legs": [0.3, 0.2, 0.4],
+     "head_size": [1.1, 1.0, 0.8], "torso_size": [1.2, 0.6, 1.4], "leg_len": 0.9, "extra_arm_pairs": 1,
+     "accessory": "horns", "accessory_color": [0.9, 0.9, 0.8]}
+  ],
+  "shots": [
+    {"duration": 3,
+     "line": {"who": "guard", "text": "Nobody warned the night guard about exhibit 7."},
+     "camera": {"from": [0, -12.5, 2.5], "to": [0, -10.5, 2.4]},
+     "actions": [
+       {"who": "guard", "do": "idle", "face": "happy"},
+       {"who": "monster", "do": "idle", "face": "neutral"}
+     ]},
+    {"duration": 3,
+     "line": {"who": "guard", "text": "Did that exhibit just blink?"},
+     "camera": {"from": [0.5, -11, 2.5], "to": [0.5, -9.5, 2.3], "shake": 0.04},
+     "actions": [
+       {"who": "guard", "do": "jump", "face": "shocked"},
+       {"who": "monster", "do": "idle", "face": "angry"}
+     ]},
+    {"duration": 3,
+     "camera": {"from": [0, -10, 2.5], "to": [-3.5, -10, 2.5]},
+     "actions": [
+       {"who": "guard", "do": "walk", "dx": -4.5, "face": "terrified"},
+       {"who": "monster", "do": "walk", "dx": -4.5, "face": "angry"}
+     ]},
+    {"duration": 3,
+     "line": {"who": "monster", "text": "Wait! I just wanted a selfie!"},
+     "camera": {"from": [-4, -9.5, 2.4], "to": [-4, -9.5, 2.4]},
+     "actions": [
+       {"who": "guard", "do": "cower", "face": "scared"},
+       {"who": "monster", "do": "wave", "face": "happy"}
+     ]}
+  ]
+}
