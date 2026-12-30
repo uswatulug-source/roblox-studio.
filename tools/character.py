@@ -43,13 +43,20 @@ def build(sc, spec, at=(0, 0, 0)):
         pv = _empty(sc, (x, 0, ll), root)
         _box((tw[0] * 0.45, 0.5, ll), (0, 0, -ll / 2), leg, pv)
         limbs[n] = pv
+    arm_len = tw[2]
     for i in range(1 + spec.get("extra_arm_pairs", 0)):
         z = top - 0.1 - i * 0.6
-        col = skin if i == 0 else spec.get("extra_arm_color", [c * 0.6 for c in skin])
+        hand = skin if i == 0 else spec.get("extra_arm_color", [c * 0.6 for c in skin])
+        sleeve = tor if i == 0 else [c * 0.8 for c in tor]
+        px = tw[0] / 2 + 0.25 + 0.45 * i
         for side, sx in (("L", -1), ("R", 1)):
-            pv = _empty(sc, (sx * (tw[0] / 2 + 0.25 + 0.45 * i), 0, z), root)
-            _box((0.5, 0.5, tw[2]), (0, 0, -tw[2] / 2), col, pv)
+            pv = _empty(sc, (sx * px, 0, z), root)
+            _box((0.5, 0.5, arm_len * 0.6), (0, 0, -arm_len * 0.3), sleeve, pv)
+            _box((0.5, 0.5, arm_len * 0.4), (0, 0, -arm_len * 0.8), hand, pv)
             limbs[f"arm{side}{i}"] = pv
+            if i > 0:
+                w = px - tw[0] / 2 + 0.1
+                _box((w, 0.4, 0.35), (sx * (tw[0] / 2 + w / 2 - 0.05), 0, z - 0.05), sleeve, root)
     fy = -hs[1] / 2 - 0.01
     dark = (0.02, 0.02, 0.02)
     eyes, brows, mouth = [], [], []
@@ -78,6 +85,7 @@ FACES = {
     "neutral": dict(eye=(1, 1), mouth=(1, 1), brow=0.0, bdz=0.0),
     "happy": dict(eye=(1, 0.5), mouth=(1.8, 1.6), brow=0.0, bdz=0.03),
     "scared": dict(eye=(1.2, 1.7), mouth=(0.7, 2.6), brow=-0.7, bdz=0.1),
+    "terrified": dict(eye=(1.6, 2.1), mouth=(1.3, 3.6), brow=-0.7, bdz=0.14),
     "shocked": dict(eye=(1.4, 1.9), mouth=(0.8, 3.5), brow=0.0, bdz=0.12),
     "angry": dict(eye=(1, 0.6), mouth=(1.2, 0.6), brow=0.5, bdz=-0.04),
 }
@@ -144,6 +152,23 @@ def clip_jump(ch, f0, f1):
         for n in ch["limbs"]:
             if n.startswith("arm"):
                 _limb(ch, n, (a, 0, 0), f)
+
+def clip_cower(ch, f0, f1):
+    r = ch["root"]
+    x, y, z = r.location
+    for f in range(f0, f1 + 1):
+        t = f - f0
+        lean = min(t / 10, 1.0) * 0.25
+        jx = 0.05 * math.sin(t * 2.1)
+        r.location = (x + jx, y, z)
+        r.rotation_euler = (lean, 0, 0)
+        _k(r, "location", f)
+        _k(r, "rotation_euler", f)
+        for n in ch["limbs"]:
+            if n.startswith("arm"):
+                _limb(ch, n, (-1.3 + 0.08 * math.sin(t * 2.7), 0, 0), f)
+            else:
+                _limb(ch, n, (0.05 * math.sin(t * 2.4), 0, 0), f)
 
 def clip_walk(ch, f0, f1, dx):
     r = ch["root"]
