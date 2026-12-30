@@ -1,0 +1,46 @@
+name: phase2-script
+on: workflow_dispatch
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [{s: 1, e: 60}, {s: 61, e: 120}, {s: 121, e: 180}, {s: 181, e: 240}, {s: 241, e: 300}, {s: 301, e: 360}]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libegl1
+          pip install -r requirements.txt
+      - run: python tools/render_script.py --script scripts/demo.json --start ${{ matrix.chunk.s }} --end ${{ matrix.chunk.e }}
+      - uses: actions/upload-artifact@v5
+        with:
+          name: frames-${{ matrix.chunk.s }}
+          path: frames/
+
+  assemble:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: frames-*
+          path: frames
+          merge-multiple: true
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          ffmpeg -y -framerate 30 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p plain.mp4
+      - name: Burn subtitles
+        continue-on-error: true
+        run: |
+          ffmpeg -y -framerate 30 -i frames/f_%04d.png -vf "subtitles=frames/subs.srt:force_style='Alignment=2,FontSize=14,Outline=2,MarginV=110'" -c:v libx264 -pix_fmt yuv420p subbed.mp4
+      - uses: actions/upload-artifact@v5
+        with:
+          name: video
+          path: "*.mp4"
