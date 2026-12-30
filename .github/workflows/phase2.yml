@@ -39,7 +39,7 @@ jobs:
       - name: Burn subtitles
         continue-on-error: true
         run: |
-          ffmpeg -y -framerate 30 -i frames/f_%04d.png -vf "subtitles=frames/subs.srt:force_style='Alignment=2,FontSize=14,Outline=2,MarginV=110'" -c:v libx264 -pix_fmt yuv420p subbed.mp4
+          ffmpeg -y -framerate 30 -i frames/f_%04d.png -vf "subtitles=frames/subs.srt:force_style='Alignment=8,FontSize=16,Outline=2,MarginV=60'" -c:v libx264 -pix_fmt yuv420p subbed.mp4
       - uses: actions/upload-artifact@v5
         with:
           name: video
