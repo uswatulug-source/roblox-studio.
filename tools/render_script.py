@@ -57,7 +57,8 @@ def box(pos, size, color):
     o.data.materials.append(mat(color))
     return o
 
-box((0, 0, -0.1), (60, 60, 0.2), S.get("floor", [0.3, 0.3, 0.38]))
+box((0, 0, -0.1), (80, 80, 0.2), S.get("floor", [0.3, 0.3, 0.38]))
+
 ck = S.get("checker")
 if ck:
     n_ = ck.get("n", 6)
@@ -66,10 +67,39 @@ if ck:
         for iy in range(-n_, n_ + 1):
             col = ck["a"] if (ix + iy) % 2 == 0 else ck["b"]
             box((ix * sz, iy * sz, 0.025), (sz, sz, 0.05), col)
+
+cp = S.get("carpet")
+if cp:
+    x = cp["x0"]
+    i = 0
+    while x < cp["x1"]:
+        col = cp["a"] if i % 2 == 0 else cp["b"]
+        box((x + cp["seg"] / 2, 0, 0.06), (cp["seg"], cp["w"], 0.02), col)
+        x += cp["seg"]
+        i += 1
+
+cl = S.get("ceiling")
+if cl:
+    o = box((0, -3.5, cl["z"] + 0.15), (25, 17.5, 0.3), cl["color"])
+    try:
+        o.visible_shadow = False
+    except Exception:
+        pass
+
+for px in S.get("pillar_xs", []):
+    box((px, 4.3, 4), (0.9, 0.9, 8), S.get("pillar_color", [0.78, 0.78, 0.8]))
+
+g = S.get("gallery")
+if g:
+    for i, gx in enumerate(g["xs"]):
+        box((gx, 4.7, 3.4), (2, 0.12, 2.6), [0.8, 0.65, 0.2])
+        box((gx, 4.62, 3.4), (1.6, 0.14, 2.2), g["colors"][i % len(g["colors"])])
+
 for pr in S.get("props", []):
     box(pr["pos"], pr["size"], pr["color"])
 
 chars = {}
+holds_obj = {}
 for c in S["characters"]:
     pos = c.get("pos", [0, 0])
     chars[c["name"]] = C.build(sc, c, (pos[0], pos[1], 0))
@@ -80,6 +110,7 @@ for c in S["characters"]:
         o = box((0, 0, 0), h["size"], h["color"])
         o.parent = arm
         o.location = (0, -0.35, -alen * 0.95)
+        holds_obj[c["name"]] = o
 last_face = {n: "neutral" for n in chars}
 
 bpy.ops.object.light_add(type="SUN", location=(4, -6, 8))
@@ -117,6 +148,10 @@ def ts(s):
     ms = int(round(s * 1000))
     return "%02d:%02d:%02d,%03d" % (ms // 3600000, ms // 60000 % 60, ms // 1000 % 60, ms % 1000)
 
+def ats(s):
+    cs = int(round(s * 100))
+    return "%d:%02d:%02d.%02d" % (cs // 360000, cs // 6000 % 60, cs // 100 % 60, cs % 100)
+
 subs = []
 f = 1
 for sh in S["shots"]:
@@ -142,6 +177,10 @@ for sh in S["shots"]:
             C.set_face(ch, fc["face"], fr)
             prev = fc["face"]
         last_face[name] = prev
+        if name in holds_obj:
+            ho = holds_obj[name]
+            ho.hide_render = not act.get("holding", False)
+            ho.keyframe_insert("hide_render", frame=f0)
         if d == "walk":
             C.clip_walk(ch, f0, f1, act.get("dx", 2))
         elif d == "run":
@@ -165,6 +204,7 @@ for sh in S["shots"]:
     shake = cs.get("shake", 0)
     tilt = math.radians(cs.get("tilt", 88))
     yaw = math.radians(cs.get("yaw", 0))
+    lens = cs.get("lens", 28)
     for i, fr in enumerate(range(f0, f1 + 1)):
         t = i / max(1, n - 1)
         loc = [c0[k] + (c1[k] - c0[k]) * t for k in range(3)]
@@ -175,6 +215,9 @@ for sh in S["shots"]:
     cam.rotation_euler = (tilt, 0, yaw)
     cam.keyframe_insert("rotation_euler", frame=f0)
     cam.keyframe_insert("rotation_euler", frame=f1)
+    cam.data.lens = lens
+    cam.data.keyframe_insert("lens", frame=f0)
+    cam.data.keyframe_insert("lens", frame=f1)
     f += n
 
 if a.start == 1:
@@ -187,6 +230,24 @@ if a.start == 1:
         out.append("")
     with open("frames/subs.srt", "w") as fh:
         fh.write(NL.join(out) + NL)
+    ass = [
+        "[Script Info]",
+        "ScriptType: v4.00+",
+        "PlayResX: 540",
+        "PlayResY: 960",
+        "WrapStyle: 0",
+        "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+        "Style: Default,DejaVu Sans,42,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,4,1,2,40,40,240,1",
+        "",
+        "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ]
+    for t0, t1, tx in subs:
+        ass.append("Dialogue: 0," + ats(t0) + "," + ats(t1) + ",Default,,0,0,0,," + tx)
+    with open("frames/subs.ass", "w") as fh:
+        fh.write(NL.join(ass) + NL)
 
 t = time.time()
 bpy.ops.render.render(animation=True)
