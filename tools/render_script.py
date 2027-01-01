@@ -38,6 +38,9 @@ sc.render.fps = fps
 sc.render.image_settings.file_format = "PNG"
 sc.frame_start, sc.frame_end = a.start, end
 sc.render.filepath = "frames/f_"
+if S.get("motion_blur", False):
+    sc.render.use_motion_blur = True
+    sc.render.motion_blur_shutter = 0.5
 
 try:
     sc.view_settings.view_transform = "AgX"
@@ -180,11 +183,11 @@ def clip_run(ch, f0, f1, dx):
     for f in frames:
         t = (f - f0) / max(1, f1 - f0)
         ph = 2 * math.pi * (f - f0) / 12
-        r.location = (x + dx * t, y, 0.2 * abs(math.sin(ph)))
-        r.rotation_euler = (0.3, 0, math.radians(90 * sgn))
+        r.location = (x + dx * t, y, 0.3 * abs(math.sin(ph)))
+        r.rotation_euler = (0.45, 0, math.radians(90 * sgn))
         C._k(r, "location", f)
         C._k(r, "rotation_euler", f)
-        sw = 1.1 * math.sin(ph)
+        sw = 1.3 * math.sin(ph)
         for nm, s in (("legL", 1), ("legR", -1), ("armL0", -1), ("armR0", 1)):
             C._limb(ch, nm, (s * sw, 0, 0), f)
 
@@ -207,6 +210,10 @@ for sh in S["shots"]:
         act = acts.get(name, {"do": "idle"})
         d = act.get("do", "idle")
         r = ch["root"]
+        if f0 > 1:
+            r.keyframe_insert("location", frame=f0 - 1)
+            r.keyframe_insert("rotation_euler", frame=f0 - 1)
+            C.set_face(ch, last_face[name], f0 - 1)
         if "start" in act:
             r.location = (act["start"][0], act["start"][1], 0)
         else:
@@ -244,12 +251,14 @@ for sh in S["shots"]:
         if line and line["who"] == name:
             C.talk(ch, f0 + 1, f1)
     if line:
-        subs.append((f0 / fps, (f1 + 1) / fps, line["text"], line.get("style", "Default")))
+        subs.append((f0 / fps, (f1 + 1) / fps - 0.03, line["text"], line.get("style", "Default")))
     cs = sh.get("camera", {})
     c0 = cs.get("from", [0, -10, 2.5])
     c1 = cs.get("to", c0)
     shake = cs.get("shake", 0)
+    sr = cs.get("shake_rot", 0)
     tilt = math.radians(cs.get("tilt", 88))
+    roll = math.radians(cs.get("roll", 0))
     yaw = math.radians(cs.get("yaw", 0))
     lens = cs.get("lens", 28)
     lens_to = cs.get("lens_to", lens)
@@ -260,14 +269,27 @@ for sh in S["shots"]:
             loc = [loc[k] + random.uniform(-shake, shake) for k in range(3)]
         cam.location = loc
         cam.keyframe_insert("location", frame=fr)
-    cam.rotation_euler = (tilt, 0, yaw)
-    cam.keyframe_insert("rotation_euler", frame=f0)
-    cam.keyframe_insert("rotation_euler", frame=f1)
+        jx = math.radians(random.uniform(-sr, sr)) if sr else 0
+        jy = math.radians(random.uniform(-sr, sr)) * 0.6 if sr else 0
+        jz = math.radians(random.uniform(-sr, sr)) if sr else 0
+        cam.rotation_euler = (tilt + jx, roll + jy, yaw + jz)
+        cam.keyframe_insert("rotation_euler", frame=fr)
     cam.data.lens = lens
     cam.data.keyframe_insert("lens", frame=f0)
     cam.data.lens = lens_to
     cam.data.keyframe_insert("lens", frame=f1)
     f += n
+
+for fr in (155, 165, 175, 185, 193):
+    if a.start <= fr <= end:
+        sc.frame_set(fr)
+        bpy.context.view_layer.update()
+        gr = chars["guard"]["root"]
+        print("DBG", fr,
+              [round(v, 2) for v in gr.matrix_world.translation],
+              [round(math.degrees(v)) for v in gr.rotation_euler],
+              [round(v, 2) for v in cam.location],
+              round(cam.data.lens, 1))
 
 if a.start == 1:
     os.makedirs("frames", exist_ok=True)
