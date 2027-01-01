@@ -160,13 +160,15 @@ def clip_cower(ch, f0, f1):
         t = f - f0
         k = min(t / 8, 1.0)
         s = 1 if t % 2 == 0 else -1
-        r.location = (x + 0.07 * s * k, y + 0.2 * k, z - 0.2 * k)
-        r.rotation_euler = (0.35 * k, 0, -0.4 * k + 0.03 * s)
+        r.location = (x + 0.06 * s * k, y + 0.1 * k, z - 0.2 * k)
+        r.rotation_euler = (0.35 * k, 0, 0.03 * s)
         _k(r, "location", f)
         _k(r, "rotation_euler", f)
         for n in ch["limbs"]:
             if n.startswith("arm"):
-                _limb(ch, n, (-2.7 * k + 0.1 * s, 0, 0), f)
+                inward = 0.55 if n.endswith("0") else 0.95
+                zr = inward * k if "L" in n else -inward * k
+                _limb(ch, n, (-2.7 * k + 0.1 * s, 0, zr), f)
             else:
                 _limb(ch, n, (0.15 * s * k, 0, 0), f)
 
