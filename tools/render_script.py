@@ -175,6 +175,7 @@ for L in S.get("lights", []):
 bpy.ops.object.camera_add(location=(0, -10, 2.5), rotation=(math.radians(88), 0, 0))
 cam = bpy.context.object
 cam.data.lens = 28
+cam.data.clip_start = 0.01
 sc.camera = cam
 
 def clip_run(ch, f0, f1, dx):
