@@ -1,7 +1,7 @@
 {
   "title": "Exhibit 7",
   "fps": 30,
-  "motion_blur": true,
+  "motion_blur": false,
   "sky": [0.06, 0.07, 0.16],
   "floor": [0.3, 0.27, 0.25],
   "sun": 1.5,
