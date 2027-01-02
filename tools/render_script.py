@@ -41,6 +41,10 @@ sc.render.filepath = "frames/f_"
 if S.get("motion_blur", False):
     sc.render.use_motion_blur = True
     sc.render.motion_blur_shutter = 0.5
+    try:
+        sc.cycles.motion_blur_position = "START"
+    except Exception:
+        pass
 
 try:
     sc.view_settings.view_transform = "AgX"
@@ -200,10 +204,12 @@ def ats(s):
     return "%d:%02d:%02d.%02d" % (cs // 360000, cs // 6000 % 60, cs // 100 % 60, cs % 100)
 
 subs = []
+cuts = set()
 f = 1
 for sh in S["shots"]:
     n = int(round(sh["duration"] * fps))
     f0, f1 = f, f + n - 1
+    cuts.add(f1)
     acts = {x["who"]: x for x in sh.get("actions", [])}
     line = sh.get("line")
     for name, ch in chars.items():
@@ -280,16 +286,35 @@ for sh in S["shots"]:
     cam.data.keyframe_insert("lens", frame=f1)
     f += n
 
-for fr in (155, 165, 175, 185, 193):
+def hold_cuts(obj):
+    ad = obj.animation_data
+    if not ad or not ad.action:
+        return
+    try:
+        fcs = ad.action.fcurves
+    except Exception:
+        return
+    for fc in fcs:
+        for kp in fc.keyframe_points:
+            if int(round(kp.co[0])) in cuts:
+                kp.interpolation = "CONSTANT"
+
+try:
+    hold_cuts(cam)
+    hold_cuts(cam.data)
+    for ch in chars.values():
+        hold_cuts(ch["root"])
+except Exception as e:
+    print("hold_cuts skipped", e)
+
+for fr in (198, 230, 260):
     if a.start <= fr <= end:
         sc.frame_set(fr)
         bpy.context.view_layer.update()
-        gr = chars["guard"]["root"]
-        print("DBG", fr,
-              [round(v, 2) for v in gr.matrix_world.translation],
-              [round(math.degrees(v)) for v in gr.rotation_euler],
-              [round(v, 2) for v in cam.location],
-              round(cam.data.lens, 1))
+        gx = chars["guard"]["root"].matrix_world.translation
+        mx = chars["monster"]["root"].matrix_world.translation
+        print("DBG", fr, "guard", [round(v, 2) for v in gx], "monster", [round(v, 2) for v in mx],
+              "cam", [round(v, 2) for v in cam.location], round(cam.data.lens, 1))
 
 if a.start == 1:
     os.makedirs("frames", exist_ok=True)
