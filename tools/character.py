@@ -48,11 +48,12 @@ def build(sc, spec, at=(0, 0, 0)):
         z = top - 0.1 - i * 0.6
         hand = skin if i == 0 else spec.get("extra_arm_color", [c * 0.6 for c in skin])
         sleeve = tor if i == 0 else [c * 0.8 for c in tor]
-        px = tw[0] / 2 + 0.25 + 0.45 * i
+        px = tw[0] / 2 + 0.25 + 0.36 * i
+        dep = 0.5 if i == 0 else 0.46
         for side, sx in (("L", -1), ("R", 1)):
             pv = _empty(sc, (sx * px, 0, z), root)
-            _box((0.5, 0.5, arm_len * 0.6), (0, 0, -arm_len * 0.3), sleeve, pv)
-            _box((0.5, 0.5, arm_len * 0.4), (0, 0, -arm_len * 0.8), hand, pv)
+            _box((0.5, dep, arm_len * 0.6), (0, 0, -arm_len * 0.3), sleeve, pv)
+            _box((0.5, dep, arm_len * 0.4), (0, 0, -arm_len * 0.8), hand, pv)
             limbs[f"arm{side}{i}"] = pv
             if i > 0:
                 w = px - tw[0] / 2 + 0.1
@@ -161,14 +162,14 @@ def clip_cower(ch, f0, f1):
         k = min(t / 8, 1.0)
         s = 1 if t % 2 == 0 else -1
         r.location = (x + 0.06 * s * k, y + 0.1 * k, z - 0.2 * k)
-        r.rotation_euler = (0.35 * k, 0, 0.03 * s)
+        r.rotation_euler = (0.5 * k, 0, 0.03 * s)
         _k(r, "location", f)
         _k(r, "rotation_euler", f)
         for n in ch["limbs"]:
             if n.startswith("arm"):
                 inward = 0.55 if n.endswith("0") else 0.95
                 zr = inward * k if "L" in n else -inward * k
-                _limb(ch, n, (-2.7 * k + 0.1 * s, 0, zr), f)
+                _limb(ch, n, (-2.3 * k + 0.1 * s, 0, zr), f)
             else:
                 _limb(ch, n, (0.15 * s * k, 0, 0), f)
 
